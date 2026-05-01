@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consulta NCM — Becker Contábil</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Fraunces:ital,wght@0,300;0,600;0,700;1,300&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green:    #1a4d2e;
+  --green-m:  #2d6a42;
+  --green-l:  #3d8c58;
+  --green-xl: #ecfdf5;
+  --gold:     #c8a84b;
+  --gold-l:   #f0d980;
+  --gold-bg:  #fdf8ec;
+  --cream:    #f5f1e8;
+  --white:    #ffffff;
+  --ink:      #111827;
+  --gray:     #6b7280;
+  --gray-l:   #e5e7eb;
+  --gray-xl:  #f9fafb;
+  --red:      #b91c1c;
+  --red-l:    #fee2e2;
+  --amber:    #92400e;
+  --amber-l:  #fffbeb;
+  --blue:     #1e40af;
+  --blue-l:   #eff6ff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Sora',sans-serif;background:var(--cream);color:var(--ink);min-height:100vh;display:flex;flex-direction:column;}
+
+header{background:var(--green);padding:15px 28px;display:flex;align-items:center;gap:14px;border-bottom:3px solid var(--gold);position:sticky;top:0;z-index:50;}
+.logo{width:42px;height:42px;background:var(--gold);border-radius:10px;display:grid;place-items:center;font-family:'DM Mono',monospace;font-weight:500;font-size:14px;color:var(--green);letter-spacing:-1px;flex-shrink:0;}
+.header-info h1{font-size:14px;font-weight:700;color:#fff;letter-spacing:.3px;}
+.header-info p{font-size:10px;color:rgba(255,255,255,.5);margin-top:2px;}
+.hbadge{margin-left:auto;font-family:'DM Mono',monospace;font-size:10px;color:var(--gold);background:rgba(200,168,75,.12);border:1px solid rgba(200,168,75,.3);border-radius:4px;padding:3px 8px;white-space:nowrap;}
+
+.tab-bar{background:var(--green);display:flex;border-bottom:3px solid var(--gold);}
+.tab-btn{padding:12px 24px;font-family:'Sora',sans-serif;font-size:13px;font-weight:500;color:rgba(255,255,255,.5);background:none;border:none;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-3px;transition:color .2s,border-color .2s;display:flex;align-items:center;gap:7px;}
+.tab-btn:hover{color:rgba(255,255,255,.8);}
+.tab-btn.active{color:#fff;border-bottom-color:var(--gold);}
+
+.panel{display:none;padding:28px 24px 56px;max-width:880px;margin:0 auto;width:100%;}
+.panel.active{display:block;}
+
+.card{background:var(--white);border-radius:14px;padding:24px;box-shadow:0 2px 18px rgba(26,77,46,.07);border:1px solid rgba(26,77,46,.08);margin-bottom:18px;}
+.card-title{font-size:10px;font-weight:700;color:var(--green-m);letter-spacing:1.3px;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:10px;}
+.card-title::after{content:'';flex:1;height:1px;background:var(--gray-l);}
+
+.input-row{display:flex;gap:9px;}
+.barcode-input{flex:1;font-family:'DM Mono',monospace;font-size:19px;font-weight:500;padding:12px 15px;border:2px solid var(--gray-l);border-radius:10px;outline:none;background:var(--cream);color:var(--ink);letter-spacing:2px;transition:border-color .2s,box-shadow .2s;}
+.barcode-input:focus{border-color:var(--green-l);box-shadow:0 0 0 3px rgba(61,140,88,.1);background:#fff;}
+.barcode-input::placeholder{color:#bbb;letter-spacing:1px;font-size:14px;}
+.btn{padding:0 20px;height:50px;border:none;border-radius:10px;font-family:'Sora',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:background .2s,transform .1s;display:flex;align-items:center;gap:6px;white-space:nowrap;}
+.btn-primary{background:var(--green);color:#fff;}
+.btn-primary:hover{background:var(--green-m);}
+.btn-primary:active{transform:scale(.97);}
+.btn-primary:disabled{background:var(--gray);cursor:not-allowed;transform:none;}
+.hint-text{margin-top:8px;font-size:11px;color:var(--gray);display:flex;align-items:center;gap:5px;}
+
+.history-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+.htag{font-family:'DM Mono',monospace;font-size:11px;background:rgba(26,77,46,.07);color:var(--green-m);border:1px solid rgba(26,77,46,.15);border-radius:20px;padding:3px 10px;cursor:pointer;transition:background .15s;}
+.htag:hover{background:rgba(26,77,46,.15);}
+.hclear{font-size:11px;color:var(--gray);cursor:pointer;padding:3px 8px;border-radius:20px;border:1px solid var(--gray-l);background:none;font-family:'Sora',sans-serif;}
+.hclear:hover{color:var(--red);border-color:var(--red);}
+
+#status{min-height:20px;font-size:12px;color:var(--gray);display:flex;align-items:center;gap:7px;margin-bottom:5px;}
+.spinner{width:14px;height:14px;border:2px solid var(--gray-l);border-top-color:var(--green);border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+.result-card{background:#fff;border-radius:14px;border:1px solid rgba(26,77,46,.12);box-shadow:0 4px 28px rgba(26,77,46,.1);overflow:hidden;animation:slideUp .3s ease;}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.result-head{background:var(--green);padding:18px 22px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+.result-name{font-family:'Fraunces',serif;font-size:17px;font-weight:600;color:#fff;line-height:1.3;}
+.result-brand{font-size:11px;color:rgba(255,255,255,.5);margin-top:3px;}
+.ncm-pill{background:var(--gold);color:var(--green);border-radius:8px;padding:8px 13px;font-family:'DM Mono',monospace;font-size:17px;font-weight:500;white-space:nowrap;flex-shrink:0;cursor:pointer;transition:background .15s;text-align:center;}
+.ncm-pill:hover{background:var(--gold-l);}
+.ncm-pill small{display:block;font-family:'Sora',sans-serif;font-size:9px;font-weight:600;letter-spacing:.5px;color:rgba(26,77,46,.6);margin-top:2px;}
+.result-body{padding:18px 22px;display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.rf{display:flex;flex-direction:column;gap:3px;}.rf.full{grid-column:1/-1;}
+.rl{font-size:10px;font-weight:600;color:var(--gray);letter-spacing:1px;text-transform:uppercase;}
+.rv{font-size:13px;color:var(--ink);line-height:1.4;}.rv.mono{font-family:'DM Mono',monospace;}
+.ricms-row{padding:0 22px 18px;}
+.ricms-box{display:flex;align-items:flex-start;gap:11px;padding:12px 15px;border-radius:10px;font-size:12px;line-height:1.5;}
+.ricms-box.sim{background:var(--green-xl);border:1px solid #a7f3d0;color:#065f46;}
+.ricms-box.nao{background:var(--gray-xl);border:1px solid var(--gray-l);color:var(--gray);}
+.ricms-box.alerta{background:var(--amber-l);border:1px solid #fde68a;color:var(--amber);}
+.ricms-icon{font-size:18px;flex-shrink:0;margin-top:1px;}
+.ricms-text strong{display:block;font-size:12px;margin-bottom:2px;}
+
+.err-card{background:var(--red-l);border:1px solid #fca5a5;border-radius:12px;padding:16px 20px;display:flex;gap:11px;align-items:flex-start;animation:slideUp .3s ease;}
+.err-card h3{font-size:13px;color:var(--red);margin-bottom:3px;}
+.err-card p{font-size:12px;color:#7f1d1d;line-height:1.5;}
+
+/* ── FISCAL TAB ── */
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+.sf{display:flex;flex-direction:column;gap:5px;}
+.sf label{font-size:10px;font-weight:700;color:var(--green-m);letter-spacing:1px;text-transform:uppercase;}
+select,.sf input{padding:10px 13px;border:2px solid var(--gray-l);border-radius:10px;font-family:'Sora',sans-serif;font-size:13px;color:var(--ink);background:var(--cream);outline:none;transition:border-color .2s;}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-color:var(--cream);padding-right:32px;cursor:pointer;}
+select:focus,.sf input:focus{border-color:var(--green-l);background:#fff;}
+
+.ncm-preview{background:var(--green);color:#fff;border-radius:10px;padding:13px 16px;font-size:12px;margin-bottom:18px;display:flex;align-items:center;gap:14px;}
+.np-wrap{display:flex;flex-direction:column;gap:2px;flex-shrink:0;}
+.np-label{color:rgba(255,255,255,.5);font-size:10px;text-transform:uppercase;letter-spacing:.8px;}
+.np-val{font-family:'DM Mono',monospace;font-size:17px;font-weight:500;color:var(--gold);}
+.np-desc{flex:1;font-size:11px;line-height:1.4;color:rgba(255,255,255,.75);}
+
+.fiscal-result{animation:slideUp .3s ease;}
+.ftable{width:100%;border-collapse:collapse;font-size:12px;}
+.ftable th{background:var(--green);color:#fff;padding:8px 12px;text-align:left;font-weight:600;font-size:10px;letter-spacing:.8px;text-transform:uppercase;}
+.ftable th:first-child{border-radius:6px 0 0 0;}.ftable th:last-child{border-radius:0 6px 0 0;}
+.ftable td{padding:9px 12px;border-bottom:1px solid var(--gray-l);vertical-align:top;line-height:1.5;}
+.ftable tr:last-child td{border-bottom:none;}
+.ftable tr:nth-child(even) td{background:var(--gray-xl);}
+.ftable td.mn{font-family:'DM Mono',monospace;font-size:12px;}
+.ftable td.bd{font-weight:600;}
+.tag{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;}
+.tag.sim{background:var(--green-xl);color:#065f46;}
+.tag.nao{background:var(--gray-xl);color:var(--gray);border:1px solid var(--gray-l);}
+.tag.alerta{background:var(--amber-l);color:var(--amber);}
+.tag.dest{background:var(--gold-bg);color:#6b4c0a;border:1px solid var(--gold);}
+.obs{background:var(--amber-l);border:1px solid #fde68a;border-radius:8px;padding:11px 14px;font-size:11px;color:var(--amber);line-height:1.6;margin-top:10px;}
+.obs strong{display:block;margin-bottom:3px;font-size:12px;}
+.ph-fiscal{text-align:center;padding:44px 20px;color:var(--gray);}
+.ph-fiscal .pi{font-size:44px;margin-bottom:10px;opacity:.4;}
+.ph-fiscal p{font-size:13px;line-height:1.6;}
+
+.toast{position:fixed;bottom:22px;right:22px;background:var(--green);color:#fff;padding:9px 16px;border-radius:8px;font-size:12px;box-shadow:0 4px 18px rgba(0,0,0,.2);opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:200;}
+.toast.show{opacity:1;transform:translateY(0);}
+footer{text-align:center;padding:13px;font-size:10px;color:var(--gray);border-top:1px solid var(--gray-l);background:#fff;margin-top:auto;}
+
+@media(max-width:620px){
+header{padding:12px 14px;}.panel{padding:18px 14px 44px;}
+.card{padding:18px;}.input-row{flex-direction:column;}.btn{height:44px;justify-content:center;}
+.result-body,.fg{grid-template-columns:1fr;}.result-head{flex-direction:column;}
+.tab-btn{padding:11px 14px;font-size:12px;}
+}
+</style>
+
+</head>
+<body>
+
+<header>
+  <div class="logo">BC</div>
+  <div class="header-info">
+    <h1>Consulta NCM &amp; Análise Fiscal</h1>
+    <p>Becker Serviços Contábeis — Departamento Fiscal</p>
+  </div>
+  <span class="hbadge">RICMS/SC · 2025</span>
+</header>
+
+<div class="tab-bar">
+  <button class="tab-btn" id="tb-consulta" onclick="switchTab('consulta')">
+    🔍 Consultar NCM
+  </button>
+  <button class="tab-btn active" id="tb-fiscal" onclick="switchTab('fiscal')">
+    📋 Análise por Tipo de Cliente
+  </button>
+</div>
+
+<!-- ── PANEL 1: CONSULTA ── -->
+
+<div class="panel" id="panel-consulta">
+  <div class="card" style="background:var(--amber-l);border:1px solid #fde68a">
+    <div class="card-title" style="color:var(--amber)">Token Cosmos / Bluesoft (opcional)</div>
+    <div class="input-row">
+      <input id="cosmosToken" class="barcode-input" type="text" autocomplete="off" spellcheck="false"
+        placeholder="cole aqui seu X-Cosmos-Token (cosmos.bluesoft.com.br)" style="font-size:13px;letter-spacing:0"/>
+      <button class="btn btn-primary" onclick="saveCosmosToken()">Salvar</button>
+    </div>
+    <p class="hint-text">Sem token, a consulta por código de barras retorna 401/403. Você pode usar a aba <strong>Análise por Tipo de Cliente</strong> sem token.</p>
+  </div>
+  <div class="card">
+    <div class="card-title">Código de barras EAN / GTIN</div>
+    <div class="input-row">
+      <input id="barcodeInput" class="barcode-input" type="text" inputmode="numeric"
+        maxlength="14" placeholder="0000000000000" autocomplete="off" spellcheck="false"/>
+      <button class="btn btn-primary" id="btnSearch" onclick="doSearch()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Consultar
+      </button>
+    </div>
+    <p class="hint-text">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      EAN-13 da embalagem. Após consultar, vá para <strong>Análise por Tipo de Cliente</strong> para o resumo fiscal completo.
+    </p>
+    <div id="historyRow" class="history-row" style="display:none"></div>
+  </div>
+  <div id="status"></div>
+  <div id="resultArea"></div>
+</div>
+
+<!-- ── PANEL 2: FISCAL ── -->
+
+<div class="panel active" id="panel-fiscal">
+  <div class="card">
+    <div class="card-title">Dados da operação</div>
+
+<div class="ncm-preview">
+  <div class="np-wrap">
+    <span class="np-label">NCM</span>
+    <span class="np-val" id="previewNcm">—</span>
+  </div>
+  <span class="np-desc" id="previewDesc">Consulte um produto na aba anterior para carregar o NCM automaticamente — ou preencha manualmente abaixo.</span>
+</div>
+
+<div class="fg">
+  <div class="sf">
+    <label>NCM do produto (8 dígitos)</label>
+    <input id="fiscalNcm" type="text" inputmode="numeric" maxlength="8"
+      placeholder="00000000" style="font-size:16px;letter-spacing:3px;font-family:'DM Mono',monospace;"
+      oninput="onNcmInput()"/>
+  </div>
+  <div class="sf">
+    <label>Tipo de cliente / destinatário</label>
+    <select id="tipoCliente" onchange="calcFiscal()">
+      <option value="">— selecione —</option>
+      <option value="pj_contrib">PJ Contribuinte ICMS (revenda / indústria)</option>
+      <option value="pj_ncontrib">PJ Não Contribuinte (uso / consumo)</option>
+      <option value="pf">Pessoa Física (consumidor final)</option>
+      <option value="rural">Produtor Rural / Agropecuária</option>
+      <option value="publico">Órgão Público / Entidade Governamental</option>
+      <option value="mei">MEI / Simples Nacional</option>
+    </select>
+  </div>
+  <div class="sf">
+    <label>UF do destinatário</label>
+    <select id="ufDest" onchange="calcFiscal()">
+      <option value="SC">SC — Santa Catarina (operação interna)</option>
+      <option value="SP">SP — São Paulo</option>
+      <option value="RS">RS — Rio Grande do Sul</option>
+      <option value="PR">PR — Paraná</option>
+      <option value="MG">MG — Minas Gerais</option>
+      <option value="RJ">RJ — Rio de Janeiro</option>
+      <option value="GO">GO — Goiás</option>
+      <option value="BA">BA — Bahia</option>
+      <option value="PE">PE — Pernambuco</option>
+      <option value="CE">CE — Ceará</option>
+      <option value="MT">MT — Mato Grosso</option>
+      <option value="MS">MS — Mato Grosso do Sul</option>
+      <option value="DF">DF — Distrito Federal</option>
+      <option value="ES">ES — Espírito Santo</option>
+      <option value="PA">PA — Pará</option>
+      <option value="AM">AM — Amazonas</option>
+      <option value="MA">MA — Maranhão</option>
+      <option value="RN">RN — Rio Grande do Norte</option>
+      <option value="PB">PB — Paraíba</option>
+      <option value="AL">AL — Alagoas</option>
+      <option value="SE">SE — Sergipe</option>
+      <option value="PI">PI — Piauí</option>
+      <option value="TO">TO — Tocantins</option>
+      <option value="RO">RO — Rondônia</option>
+      <option value="AC">AC — Acre</option>
+      <option value="AP">AP — Amapá</option>
+      <option value="RR">RR — Roraima</option>
+    </select>
+  </div>
+  <div class="sf">
+    <label>Finalidade da operação</label>
+    <select id="finalidade" onchange="calcFiscal()">
+      <option value="venda">Venda normal</option>
+      <option value="remessa">Remessa para uso / consumo</option>
+      <option value="demonstracao">Demonstração / amostra</option>
+      <option value="conserto">Remessa para conserto</option>
+    </select>
+  </div>
+</div>
+
+<button class="btn btn-primary" onclick="calcFiscal()" style="width:100%;justify-content:center;margin-top:4px;">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+  Gerar Análise Fiscal
+</button>
+  </div>
+
+  <div id="fiscalResult">
+    <div class="ph-fiscal">
+      <div class="pi">📋</div>
+      <p>Preencha os campos acima e clique em <strong>Gerar Análise Fiscal</strong><br>para ver CFOP, alíquota de ICMS, redução de BC e demais orientações.</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<footer>Dados: Cosmos/Bluesoft API · RICMS/SC Anexo 1 (Seções VI/VII) + Anexo 2, Art. 9º · EC 87/2015 · Convênio ICMS 142/2018 · Becker Contábil © 2025</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  DADOS DE REFERÊNCIA
+// ═══════════════════════════════════════════════════════════
+
+// Alíquotas interestaduais SC → UF (Res. Senado 22/89)
+const ALIQ_INTER = {SC:0,SP:12,RS:12,PR:12,MG:12,RJ:12,GO:12,BA:12,PE:12,CE:12,MT:12,MS:12,DF:12,ES:12,
+  PA:7,AM:7,MA:7,RN:7,PB:7,AL:7,SE:7,PI:7,TO:7,RO:7,AC:7,AP:7,RR:7};
+
+// Alíquota interna SC por capítulo NCM
+function aliqSC(ncm){
+  const c=parseInt((ncm||'').slice(0,2));
+  if([84,85,90,87,86,88,89].includes(c)) return 12;
+  return 17;
+}
+
+// NCMs Seção VI (Industriais) — base analisada nos PDFs
+const S6=new Set(['84137010','84137020','84137090','84138100','84138200','84139100','84139200',
+'84131100','84131900','84141000','84142000','84143000','84144000','84145100','84145910','84145990',
+'84148010','84148090','84149000','84181000','84182100','84182200','84182910','84182990','84183000',
+'84184000','84185000','84186100','84186900','84241000','84242000','84248110','84248190','84248221',
+'84248229','84248290','84248900','84249000','84811000','84812000','84813000','84814000','84815000',
+'84816000','84817000','84818011','84818019','84818021','84818029','84818031','84818039','84818041',
+'84818049','84818051','84818059','84818061','84818069','84818071','84818079','84818091','84818092',
+'84818093','84818094','84818095','84818096','84818097','84818099','84819000','84821000','84822000',
+'84823000','84824000','84825000','84826000','84828000','84829100','84829200','84829900','84831000',
+'84832000','84833000','84834000','84835000','84836000','84839000','84841000','84842000','84849000',
+'84851000','84858000','84859000','90261000','90262000','90268010','90268090','90269000','90271000',
+'90272000','90273000','90274000','90275000','90278000','90279000','90280000','90291000','90292000',
+'90299000','90301000','90302000','90303100','90303200','90303300','90303900','90308200','90308900',
+'90309000','90311000','90312000','90318000','90319000','90321000','90328100','90328900','90329000',
+'90330000','84681000','84682000','84688000','48115122','48115923','73071920','82073000','82071900',
+'84021100','84021200','84021900','84022000','84041010','84042000','84051000','84061000','84068100',
+'84068200','84101100','84101200','84101300','84109000','84128000','84561000','84562000','84563000',
+'84564000','84569010','84569090','84601100','84601900','84602000','84603000','84604000','84609000',
+'84621000','84622100','84622900','84623100','84623900','84624100','84624900','84629100','84629900',
+'84631000','84638000','84639000','84641000','84642000','84649000','84211100','84211200','84211900',
+'84212100','84212910','84212990','84213100','84213910','84213920','84213990','84219100','84219910',
+'84219920','84219990','84221100','84221900','84222000','84223000','84224000','84229000']);
+
+// NCMs Seção VII (Agrícolas)
+const S7=new Set(['39173290','39239000','39251000','44219000','73090010','73101090','73102910',
+'73102990','73269090','74199990','76129090','82011000','82012000','82013000','82014000','82015000',
+'82016000','82019000','84128000','84138100','84138200','84139100','84139200','84141000','84142000',
+'84143000','84145910','84145990','84148010','84148090','84149000','84248221','84248229','84321000',
+'84322100','84322900','84323000','84324100','84324200','84328000','84329000','84331100','84331900',
+'84332000','84333000','84334000','84335100','84335900','84336000','84339000','84341000','84342000',
+'84349000','84351000','84359000','84361000','84362100','84362900','84369100','84369900','84371000',
+'84378000','84379000','84381000','84382000','84383000','84384000','84385000','84386000','84388000',
+'84389000','84391000','84392000','84393000','84394000','84395000','84396000','84411000','84412000',
+'84413000','84414000','84415000','84418000','84419000','87011000','87012000','87013000','87014000',
+'87015000','87019000','87021000','87022000','87023000','87024000','87029000']);
+
+function norm(v){return (v||'').replace(/\D/g,'').padStart(8,'0');}
+function fmtN(v){const n=norm(v);return`${n.slice(0,4)}.${n.slice(4,6)}.${n.slice(6,8)}`;}
+function inSec(v){const n=norm(v);return{s6:S6.has(n),s7:S7.has(n)};}
+
+// CFOP lookup
+function getCfop(tipo,uf,fin){
+  const int=uf==='SC';
+  if(fin==='conserto') return int?{c:'5.915',d:'Remessa para conserto ou reparo'}:{c:'6.915',d:'Remessa interestadual para conserto ou reparo'};
+  if(fin==='demonstracao') return int?{c:'5.912',d:'Remessa de mercadoria para demonstração'}:{c:'6.912',d:'Remessa interestadual para demonstração'};
+  const contrib=['pj_contrib','rural','mei'].includes(tipo);
+  if(int) return{c:'5.102',d:'Venda de mercadoria adquirida ou recebida de terceiros'};
+  if(contrib) return{c:'6.102',d:'Venda interestadual de mercadoria adquirida ou recebida de terceiros'};
+  return{c:'6.108',d:'Venda interestadual a não-contribuinte (EC 87/2015)'};
+}
+
+const TIPO_LABEL={
+  pj_contrib:'PJ Contribuinte ICMS (revenda / indústria)',
+  pj_ncontrib:'PJ Não Contribuinte (uso / consumo)',
+  pf:'Pessoa Física (consumidor final)',
+  rural:'Produtor Rural / Agropecuária',
+  publico:'Órgão Público / Entidade Governamental',
+  mei:'MEI / Simples Nacional',
+};
+
+// ── Core fiscal engine ──────────────────────────────────────
+function engine(ncmRaw,tipo,uf,fin){
+  const ncm=norm(ncmRaw);
+  const int=uf==='SC';
+  const sec=inSec(ncm);
+  const temLista=sec.s6||sec.s7;
+  const aliqI=aliqSC(ncm);
+  const aliqE=ALIQ_INTER[uf]??12;
+  const contrib=['pj_contrib','rural','mei'].includes(tipo);
+  const cfop=getCfop(tipo,uf,fin);
+
+  // ── ICMS alíquota
+  const aliqICMS=int?aliqI:aliqE;
+  const aliqLabel=int?`${aliqI}% — interna SC`:`${aliqE}% — interestadual SC → ${uf}`;
+
+  // ── Redução BC (Art. 9º Anexo 2 RICMS/SC)
+  let redBC=false,redLabel='',redObs='',carga='';
+  if(temLista){
+    if(int){
+      redBC=true;
+      redLabel='✅ Sim — BC × 51,77%';
+      carga=`${(aliqI*0.5177).toFixed(2).replace('.',',')}%`;
+      redObs=`Art. 9º, ${sec.s6?'II (Seção VI)':'III (Seção VII)'}, Anexo 2, RICMS/SC. Confirmar ausência de ST.`;
+    } else if(contrib){
+      redBC=true;
+      redLabel='⚠️ Verificar — pode se aplicar';
+      carga=`~${(aliqE*0.5177).toFixed(2).replace('.',',')}%`;
+      redObs=`Saída interestadual para contribuinte: redução pode se aplicar dependendo de convênio ou protocolo vigente. Confirmar antes de emitir.`;
+    } else {
+      redLabel='❌ Não aplicável';
+      redObs=`Destinatário não contribuinte: a redução de BC do Art. 9º, Anexo 2 é restrita a operações entre contribuintes do ICMS.`;
+    }
+  } else {
+    redLabel='Sem benefício específico (Seções VI/VII)';
+    redObs=`NCM ${fmtN(ncm)} não consta nas Seções VI/VII do Anexo 1 do RICMS/SC — aplicar BC integral. Verificar no Anexo 2 se há outro benefício específico para este capítulo.`;
+  }
+
+  // ── DIFAL (EC 87/2015)
+  let difal='',difalObs='';
+  if(!int&&!contrib&&fin==='venda'){
+    const d=aliqI-aliqE;
+    difal=d>0?`${d}% (${aliqI}% − ${aliqE}%)`:'0% (alíquota interestadual ≥ interna)';
+    difalObs=`EC 87/2015: recolher DIFAL ao estado de destino (${uf}). Partilha: 100% destino desde 2019.`;
+  } else if(!int&&contrib){
+    difal='—';difalObs=`Contribuinte: sem DIFAL. Destinatário recolhe diferencial de alíquota na entrada, se aplicável.`;
+  } else {
+    difal='—';difalObs='Operação interna: sem DIFAL.';
+  }
+
+  // ── ST (dicas por capítulo TIPI + Convênio 142/2018)
+  const cap=parseInt(ncm.slice(0,2));
+  const ST_CAP={
+    22:'Bebidas (cap. 22) — ST muito comum (cervejas, refrigerantes, águas). Verificar Protocolo/Convênio aplicável.',
+    24:'Fumo (cap. 24) — ST nacional consolidada. Verificar CEST 24.x.',
+    27:'Combustíveis e lubrificantes (cap. 27) — ST/regime especial obrigatório (Convênio 110/2007).',
+    30:'Medicamentos (cap. 30) — ST com lista positiva (Convênio 234/2017). Confirmar CEST.',
+    33:'Cosméticos / perfumaria (cap. 33) — ST em SC para diversos itens. Verificar Protocolo ICMS.',
+    87:'Autopeças (cap. 87) — ST ampla (Convênio 199/2017 e Protocolo 41/2008). Verificar CEST 01.x.',
+    21:'Produtos alimentícios diversos (cap. 21) — vários itens com ST. Verificar lista do Anexo 3.',
+    20:'Conservas / sucos (cap. 20) — ST possível. Verificar CEST.',
+    39:'Materiais plásticos (cap. 39) — alguns itens com ST (autopeças plásticas, materiais de construção).',
+    73:'Artigos de ferro/aço (cap. 73) — materiais de construção podem ter ST. Verificar Protocolo 196/2009.',
+    25:'Materiais de construção minerais (cap. 25) — vários itens com ST (cimento, etc.).',
+    68:'Cerâmica / construção (cap. 68) — ST em diversos itens.',
+    69:'Cerâmica (cap. 69) — pisos/revestimentos costumam ter ST.',
+  };
+  let stLabel='Verificar CEST', stObs='Consultar Convênio ICMS 142/2018 e Anexo 3 do RICMS/SC.';
+  if(temLista){
+    stLabel='⚠️ Verificar Anexo 3';
+    stObs='Produto nas Seções VI/VII pode ter ST no Anexo 3 do RICMS/SC. ST afasta a redução de BC. Verificar CEST e portaria específica.';
+  } else if(ST_CAP[cap]){
+    stLabel='⚠️ ST provável (cap. '+cap+')';
+    stObs=ST_CAP[cap]+' Consultar Anexo 3 do RICMS/SC para confirmar.';
+  }
+
+  return{ncmFmt:fmtN(ncm),ncm,tipo,uf,fin,int,contrib,temLista,sec,cfop,
+    aliqLabel,aliqICMS,redBC,redLabel,redObs,carga,difal,difalObs,stLabel,stObs};
+}
+
+// ── Render fiscal result ────────────────────────────────────
+function renderFiscal(r){
+  const secTxt=r.sec.s6&&r.sec.s7?'Seções VI e VII':r.sec.s6?'Seção VI — Industriais':r.sec.s7?'Seção VII — Agrícolas':'Sem enquadramento Seções VI/VII';
+  const secTag=r.temLista?`<span class="tag sim">✅ ${secTxt}</span>`:`<span class="tag nao">${secTxt}</span>`;
+  const agriAlert=r.sec.s7&&!r.sec.s6?`<div class="obs" style="margin-top:8px"><strong>⚠️ Seção VII — Confirmar uso agrícola</strong>Confirme com o cliente se o produto é destinado especificamente à agricultura/pecuária antes de aplicar a redução de BC.</div>`:'';
+
+  const redTag=r.redBC?`<span class="tag dest">${r.redLabel}</span>`:`<span class="tag nao">${r.redLabel}</span>`;
+  const cargaRow=r.redBC&&r.carga?`<tr><td class="bd">Carga tributária efetiva</td><td class="mn" style="color:var(--green-m);font-weight:700">${r.carga}</td><td>Com redução de BC a 51,77%. Sujeita a confirmação.</td></tr>`:'';
+  const difalRow=!r.int?`<tr><td class="bd">DIFAL (EC 87/2015)</td><td class="mn">${e(r.difal)}</td><td>${e(r.difalObs)}</td></tr>`:'';
+  const stTag=r.temLista?`<span class="tag alerta">${r.stLabel}</span>`:`<span class="tag nao">${r.stLabel}</span>`;
+
+  document.getElementById('fiscalResult').innerHTML=`
+  <div class="fiscal-result">
+    <div class="card" style="border-left:4px solid var(--gold)">
+      <div class="card-title">Resumo da operação</div>
+      <table class="ftable">
+        <thead><tr><th style="width:28%">Campo</th><th style="width:24%">Valor</th><th>Observação</th></tr></thead>
+        <tbody>
+          <tr><td class="bd">NCM</td><td class="mn">${e(r.ncmFmt)}</td><td>Classificação fiscal do produto</td></tr>
+          <tr><td class="bd">Tipo de cliente</td><td>${e(TIPO_LABEL[r.tipo]||r.tipo)}</td><td></td></tr>
+          <tr><td class="bd">UF destino</td><td class="mn">${e(r.uf)}</td><td>${r.int?'Operação interna (SC → SC)':`Operação interestadual (SC → ${r.uf})`}</td></tr>
+          <tr><td class="bd">CFOP</td><td class="mn" style="font-weight:700;color:var(--green)">${e(r.cfop.c)}</td><td>${e(r.cfop.d)}</td></tr>
+          <tr><td class="bd">RICMS/SC Anexo 1</td><td>${secTag}</td><td>Seção VI = máquinas industriais · Seção VII = máquinas agrícolas</td></tr>
+        </tbody>
+      </table>
+      ${agriAlert}
+    </div>
+    <div class="card">
+      <div class="card-title">ICMS</div>
+      <table class="ftable">
+        <thead><tr><th style="width:28%">Item</th><th style="width:24%">Valor</th><th>Fundamentação</th></tr></thead>
+        <tbody>
+          <tr><td class="bd">Alíquota ICMS</td><td class="mn">${e(r.aliqLabel)}</td><td>${r.int?`Alíquota interna SC para capítulo ${r.ncm.slice(0,2)} da TIPI`:`Res. Senado 22/89 — SC → ${r.uf}`}</td></tr>
+          <tr><td class="bd">Redução de BC</td><td>${redTag}</td><td>${e(r.redObs)}</td></tr>
+          ${cargaRow}
+          <tr><td class="bd">Substituição Tributária</td><td>${stTag}</td><td>${e(r.stObs)}</td></tr>
+          ${difalRow}
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">PIS / COFINS / IPI</div>
+      <table class="ftable">
+        <thead><tr><th style="width:28%">Tributo</th><th style="width:24%">Alíquota referência</th><th>Observação</th></tr></thead>
+        <tbody>
+          <tr><td class="bd">PIS</td><td class="mn">0,65% ou 1,65%</td><td>Cumulativo (Presumido/Simples) ou Não-Cumulativo (Lucro Real). Confirmar regime.</td></tr>
+          <tr><td class="bd">COFINS</td><td class="mn">3,00% ou 7,60%</td><td>Mesmo critério do PIS. Verificar CST aplicável.</td></tr>
+          <tr><td class="bd">IPI</td><td class="mn">Verificar TIPI</td><td>Consultar alíquota na Tabela TIPI para NCM ${e(r.ncmFmt)}. Posições 8413/8481 geralmente 0–5%.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="obs">
+      <strong>⚠️ Esta análise é orientativa — confirmar antes de emitir NF-e</strong>
+      Verificar: (1) regime tributário do emitente; (2) existência de ST no Anexo 3 do RICMS/SC; (3) correspondência da descrição do produto com o texto legal da NCM; (4) benefícios específicos do destinatário (ex: produtor rural com isenção).
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CONSULTA NCM (Cosmos API)
+// ═══════════════════════════════════════════════════════════
+let hist=JSON.parse(localStorage.getItem('becker_hist')||'[]');
+let ctrl=null;
+
+async function doSearch(){
+  const raw=document.getElementById('barcodeInput').value.trim().replace(/\D/g,'');
+  if(!raw){return;}
+  if(raw.length<8){setStatus('⚠️ Código muito curto — verifique o EAN.');return;}
+  if(ctrl)ctrl.abort();
+  ctrl=new AbortController();
+  document.getElementById('btnSearch').disabled=true;
+  setStatus('<span class="spinner"></span> Consultando…');
+  document.getElementById('resultArea').innerHTML='';
+  try{
+    const res=await fetch(`https://api.cosmos.bluesoft.com.br/gtins/${raw}.json`,
+      {signal:ctrl.signal,headers:{'X-Cosmos-Token':localStorage.getItem('becker_cosmos_token')||''}});
+    if(res.status===404){showNotFound(raw);return;}
+    if(res.status===401||res.status===403){showApiErr();return;}
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    saveHist(raw);showResult(data,raw);setStatus('');
+    const nc=(data.ncm&&data.ncm.code)?data.ncm.code:(data.ncm_code||'');
+    if(nc){
+      document.getElementById('fiscalNcm').value=nc.replace(/\D/g,'');
+      document.getElementById('previewNcm').textContent=fmtN(nc);
+      const d=(data.ncm&&data.ncm.description_pt)?data.ncm.description_pt:(data.description||'NCM carregado automaticamente.');
+      document.getElementById('previewDesc').textContent=d;
+    }
+  }catch(err){
+    if(err.name==='AbortError')return;
+    showFallback(raw);setStatus('');
+  }finally{
+    document.getElementById('btnSearch').disabled=false;
+  }
+}
+
+function setStatus(h){document.getElementById('status').innerHTML=h;}
+
+function showResult(data,raw){
+  const nc=(data.ncm&&data.ncm.code)?data.ncm.code:(data.ncm_code||'');
+  const nf=fmtN(nc);
+  const desc=data.description||data.description_pt||'—';
+  const brand=(data.brand&&data.brand.name)?data.brand.name:(data.brand_name||'—');
+  const gtin=data.gtin||raw;
+  const avg=data.avg_price?`R$ ${parseFloat(data.avg_price).toFixed(2).replace('.',',')}` :'—';
+  const ndesc=(data.ncm&&data.ncm.description_pt)?data.ncm.description_pt:'—';
+  const sec=inSec(nc);
+  const rb=sec.s6&&sec.s7?{s:'sim',l:'Seções VI e VII',d:'Presente em ambas as listas. Verificar ST.'}
+    :sec.s6?{s:'sim',l:'Seção VI — Industriais',d:'Redução de BC aplicável (Art. 9º, Anexo 2). Carga efetiva: 8,80%. Verificar ST.'}
+    :sec.s7?{s:'alerta',l:'Seção VII — Agrícolas',d:'Confirmar uso agrícola antes de aplicar a redução.'}
+    :{s:'nao',l:'Sem enquadramento Seções VI/VII',d:'Redução de BC do Art. 9º, Anexo 2 não se aplica.'};
+  const ri=rb.s==='sim'?'✅':rb.s==='alerta'?'⚠️':'❌';
+  document.getElementById('resultArea').innerHTML=`
+    <div class="result-card">
+      <div class="result-head">
+        <div><div class="result-name">${e(desc)}</div><div class="result-brand">${e(brand)}</div></div>
+        <div class="ncm-pill" onclick="copyNcm('${nf}')" title="Copiar NCM">${nf||'—'}<small>COPIAR</small></div>
+      </div>
+      <div class="result-body">
+        <div class="rf"><div class="rl">Código de barras</div><div class="rv mono">${e(gtin)}</div></div>
+        <div class="rf"><div class="rl">Preço médio</div><div class="rv">${avg}</div></div>
+        <div class="rf full"><div class="rl">Descrição NCM (TIPI)</div><div class="rv">${e(ndesc)}</div></div>
+      </div>
+      <div class="ricms-row">
+        <div class="ricms-box ${rb.s}">
+          <span class="ricms-icon">${ri}</span>
+          <div class="ricms-text"><strong>RICMS/SC Anexo 1 — ${e(rb.l)}</strong>${e(rb.d)}</div>
+        </div>
+      </div>
+    </div>
+    <p style="margin-top:10px;font-size:11px;color:var(--gray);text-align:center">💡 NCM carregado na aba <strong>Análise por Tipo de Cliente</strong> — clique nela para o resumo fiscal completo.</p>`;
+}
+
+function showNotFound(r){document.getElementById('resultArea').innerHTML=`<div class="err-card"><span style="font-size:20px">🔍</span><div><h3>Produto não encontrado</h3><p>EAN <strong>${e(r)}</strong> não localizado. Verifique o código ou consulte a NF de entrada.</p></div></div>`;}
+function showApiErr(){document.getElementById('resultArea').innerHTML=`<div class="err-card"><span style="font-size:20px">🔑</span><div><h3>Token Cosmos ausente ou inválido</h3><p>A API exige autenticação. Cadastre-se em <a href="https://cosmos.bluesoft.com.br" target="_blank" style="color:var(--red)">cosmos.bluesoft.com.br</a> e cole o token no campo amarelo acima — ou use a aba <strong>Análise por Tipo de Cliente</strong> (manual, sem API).</p></div></div>`;}
+function showFallback(r){document.getElementById('resultArea').innerHTML=`<div class="err-card"><span style="font-size:20px">🌐</span><div><h3>Erro de conexão</h3><p><a href="https://cosmos.bluesoft.com.br/produtos/${r}" target="_blank" style="color:var(--red);font-weight:600">cosmos.bluesoft.com.br/produtos/${r}</a></p></div></div>`;}
+
+// ── History ──────────────────────────────────────────────────
+function saveHist(c){hist=[c,...hist.filter(x=>x!==c)].slice(0,8);localStorage.setItem('becker_hist',JSON.stringify(hist));renderHist();}
+function renderHist(){const row=document.getElementById('historyRow');if(!hist.length){row.style.display='none';return;}row.style.display='flex';row.innerHTML='<span style="font-size:11px;color:var(--gray);align-self:center">Recentes:</span>'+hist.map(c=>`<span class="htag" onclick="useH('${c}')">${c}</span>`).join('')+`<button class="hclear" onclick="clrH()">Limpar</button>`;}
+function useH(c){document.getElementById('barcodeInput').value=c;doSearch();}
+function clrH(){hist=[];localStorage.removeItem('becker_hist');renderHist();}
+
+// ── Utils ────────────────────────────────────────────────────
+function copyNcm(fmt){navigator.clipboard.writeText(fmt).then(()=>toast('NCM '+fmt+' copiado!'));}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
+function e(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ── Tab ──────────────────────────────────────────────────────
+function switchTab(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  document.getElementById('tb-'+id).classList.add('active');
+}
+
+// ── Fiscal ───────────────────────────────────────────────────
+function calcFiscal(){
+  const ncm=(document.getElementById('fiscalNcm').value||'').replace(/\D/g,'');
+  const tipo=document.getElementById('tipoCliente').value;
+  const uf=document.getElementById('ufDest').value;
+  const fin=document.getElementById('finalidade').value;
+  if(!ncm||ncm.length<4||!tipo){
+    document.getElementById('fiscalResult').innerHTML=`<div class="obs"><strong>Preencha os campos obrigatórios</strong>Informe o NCM (mín. 4 dígitos) e o tipo de cliente.</div>`;
+    return;
+  }
+  renderFiscal(engine(ncm,tipo,uf,fin));
+}
+function onNcmInput(){
+  const v=document.getElementById('fiscalNcm').value.replace(/\D/g,'');
+  document.getElementById('fiscalNcm').value=v;
+  if(v.length>=4&&document.getElementById('tipoCliente').value) calcFiscal();
+}
+
+function saveCosmosToken(){
+  const v=document.getElementById('cosmosToken').value.trim();
+  localStorage.setItem('becker_cosmos_token',v);
+  toast(v?'Token salvo':'Token removido');
+}
+
+// ── Init ─────────────────────────────────────────────────────
+document.getElementById('barcodeInput').addEventListener('keydown',ev=>{if(ev.key==='Enter')doSearch();});
+renderHist();
+document.getElementById('cosmosToken').value=localStorage.getItem('becker_cosmos_token')||'';
+document.getElementById('fiscalNcm').focus();
+</script>
+
+</body>
+</html>
